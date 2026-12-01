@@ -1075,6 +1075,13 @@ ${aksiHtml}
 /* ============================================================
    TOMBOL HALAMAN
    ============================================================ */
+function scrollKeAtasTrx() {
+    const targetEl = document.querySelector("#buyers-list .trx-card") || document.querySelector("#buyers-list .trx-row") || document.getElementById("buyers-list");
+    if (!targetEl) return;
+    const y = targetEl.getBoundingClientRect().top + window.scrollY - 12;
+    window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+}
+
 function changePage(direction) {
     const filtered = getFilteredData();
     const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
@@ -1085,6 +1092,7 @@ function changePage(direction) {
         if (target < 1 || target > totalPages) return;
         currentPage = target;
         renderBuyersList();
+        if (direction > 0) requestAnimationFrame(scrollKeAtasTrx);
         return;
     }
 
@@ -1097,6 +1105,7 @@ function changePage(direction) {
             const totalBaru = Math.max(1, Math.ceil(baru.length / itemsPerPage));
             currentPage = Math.min(target, totalBaru);
             renderBuyersList();
+            requestAnimationFrame(scrollKeAtasTrx);
         });
         return;
     }
@@ -1104,6 +1113,7 @@ function changePage(direction) {
     if (target < 1 || target > totalPages) return;
     currentPage = target;
     renderBuyersList();
+    if (direction > 0) requestAnimationFrame(scrollKeAtasTrx);
 }
 
 /* ============================================================
