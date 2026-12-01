@@ -870,6 +870,11 @@ function esc(t) {
     return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+function empatDigitKolomR(r) {
+    const angka = String(r || "").replace(/\D/g, "");
+    return angka ? angka.slice(-4) : "-";
+}
+
 const NAMA_BULAN = ["januari","februari","maret","april","mei","juni","juli","agustus","september","oktober","november","desember"];
 
 /* "25. 5 november 19:00" -> epoch ms (atau null) */
@@ -900,6 +905,7 @@ function umurTrx(teks) {
 }
 
 const IKON = {
+    hp: '<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>',
     tiket: '<svg viewBox="0 0 24 24"><path d="M3 8.5V6h18v2.5a2.5 2.5 0 0 0 0 7V18H3v-2.5a2.5 2.5 0 0 0 0-7z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>',
     dok: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>',
     jam: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
@@ -929,20 +935,21 @@ function kepalaKartuHtml(nama, isSelesai) {
     return `<div class="trx-head"><span class="trx-name">${esc(nama)}</span>${badge}</div>`;
 }
 
-/* baris info: kode, waktu, umur */
-function barisKartuHtml(tipe, waktu, u) {
+/* baris info: kode, nomor, waktu, umur */
+function barisKartuHtml(tipe, waktu, u, nomorR) {
     let umurRow = "";
     if (u) {
         const kelas = u.hari >= 3 ? "kritis" : (u.hari >= 1 ? "lama" : "");
         umurRow = `<div class="trx-row ${kelas}">${IKON.jam}<span>${esc(teksUmur(u))}</span></div>`;
     }
     return `<div class="trx-row">${IKON.tiket}<span>Kode: <strong>${esc(tipe)}</strong></span></div>
+<div class="trx-row">${IKON.hp}<span>Nomor: <strong>${esc(nomorR || "-")}</strong></span></div>
 <div class="trx-row">${IKON.dok}<span>${esc(formatWaktuTampil(waktu))}</span></div>${umurRow}`;
 }
 
 /* gabungan (dipakai bottom sheet) */
-function infoKartuHtml(nama, tipe, waktu, u, isSelesai) {
-    return kepalaKartuHtml(nama, isSelesai) + barisKartuHtml(tipe, waktu, u);
+function infoKartuHtml(nama, tipe, waktu, u, isSelesai, nomorR) {
+    return kepalaKartuHtml(nama, isSelesai) + barisKartuHtml(tipe, waktu, u, nomorR);
 }
 
 let renderedItems = [];
@@ -1007,6 +1014,7 @@ function renderBuyersList() {
 
     pageData.forEach(item => {
         const nomorWaAsli = item.r || "";
+        const nomorR4 = empatDigitKolomR(nomorWaAsli);
         const empatDigit = item.digit || "";
         const waktuRaw = item.q || "";
         const namaRaw = item.t || "HPMM";
@@ -1021,6 +1029,7 @@ function renderBuyersList() {
         renderedItems.push({
             stableKey: stableKey,
             nomorWaAsli: nomorWaAsli,
+            nomorR4: nomorR4,
             waktuRaw: waktuRaw,
             rowNum: rowNum,
             tampilan: tampilanNomor,
@@ -1044,7 +1053,7 @@ function renderBuyersList() {
 <div class="trx-card ${isSelesai ? "selesai" : "pending"}" data-key="${esc(stableKey)}">
 ${kepalaKartuHtml(tampilanNomor, isSelesai)}
 <div class="trx-body">
-<div class="trx-left">${barisKartuHtml(tipeRaw, waktuRaw, u)}</div>
+<div class="trx-left">${barisKartuHtml(tipeRaw, waktuRaw, u, nomorR4)}</div>
 ${kananHtml}
 </div>
 </div>`;
@@ -1239,7 +1248,7 @@ function bukaSheetLunas(i) {
     const it = renderedItems[i];
     if (!it) return;
     sheetItem = it;   // salin supaya aman walau tabel di-refresh
-    document.getElementById("sheet-card").innerHTML = infoKartuHtml(it.tampilan, it.tipe, it.waktuRaw, umurTrx(it.waktuRaw), false);
+    document.getElementById("sheet-card").innerHTML = infoKartuHtml(it.tampilan, it.tipe, it.waktuRaw, umurTrx(it.waktuRaw), false, it.nomorR4);
     const btn = document.getElementById("btn-lunas-ya");
     btn.disabled = false;
     btn.innerText = "✓ Ya, Sudah Lunas";
